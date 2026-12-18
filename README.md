@@ -117,5 +117,19 @@ Halaman khusus ini dirancang untuk memantau pengadaan bertahap dengan vendor, tu
 
 ## 💡 Cara Menjalankan
 
-- **Untuk Aplikasi Web**: Klik dua kali file [index.html](file:///c:/Users/Swanto/OneDrive/Desktop/BIAYA%20BUKA%20TOKO%20TAMBUN/index.html) pada Windows Explorer.
+### 1. Versi Laravel 12 + Database SQL (MariaDB / MySQL)
+- Pastikan service **MySQL / MariaDB** aktif dan konfigurasi database di `.env` sudah sesuai (default database: `catatan_real_tambun`).
+- Jalankan migrasi & seed tabel SQL:
+  ```bash
+  php artisan migrate --seed
+  ```
+  *(Alternatif: impor langsung skema & data awal dari [`database/catatan_real_tambun.sql`](database/catatan_real_tambun.sql)).*
+- Jalankan server Laravel:
+  ```bash
+  php artisan serve
+  ```
+  atau klik dua kali **`start-laravel.bat`**, lalu buka `http://127.0.0.1:8000`.
+
+### 2. Versi Statis & Excel
+- **Untuk Aplikasi Web Statis**: Klik dua kali file [index.html](file:///c:/Users/Swanto/OneDrive/Desktop/BIAYA%20BUKA%20TOKO%20TAMBUN/index.html) pada Windows Explorer.
 - **Untuk File Excel**: Buka file [Pencatatan_Biaya_Buka_Toko_Tambun.xlsx](file:///c:/Users/Swanto/OneDrive/Desktop/BIAYA%20BUKA%20TOKO%20TAMBUN/Pencatatan_Biaya_Buka_Toko_Tambun.xlsx) dengan Microsoft Excel.
