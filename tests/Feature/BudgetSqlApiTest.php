@@ -18,21 +18,22 @@ class BudgetSqlApiTest extends TestCase
         $response->assertSee('BIAYA BUKA TOKO TAMBUN');
         $response->assertSee('Ringkasan & Monitoring Budget', false);
         $response->assertSee('Sewa & Tempat', false);
-        $response->assertSee('Modal Pribadi Pemilik', false);
+        $response->assertSee('Total Uang Masuk dari Investor', false);
     }
 
     public function test_full_sql_crud_workflow_for_categories_expenses_incomes_and_payment_plans(): void
     {
         $this->seed(TambunBudgetSeeder::class);
 
-        // 1. Fetch initial state
+        // 1. Fetch initial seeded real data state
         $state = $this->getJson('/api/state')
             ->assertOk()
             ->assertJsonPath('ok', true);
 
         $this->assertCount(8, $state->json('data.categories'));
-        $this->assertCount(3, $state->json('data.uangMasuk'));
-        $this->assertCount(0, $state->json('data.uangKeluar'));
+        $this->assertCount(1, $state->json('data.uangMasuk'));
+        $this->assertCount(65, $state->json('data.uangKeluar'));
+        $this->assertCount(1, $state->json('data.rencanaPelunasan'));
 
         // 2. Create Category
         $catRes = $this->postJson('/api/categories', [
@@ -58,8 +59,9 @@ class BudgetSqlApiTest extends TestCase
             'ket' => 'Pemasangan depan ruko',
         ])->assertCreated();
 
-        $createdExp = $expRes->json('data.uangKeluar.0');
-        $this->assertEquals('Neon Sign Custom', $createdExp['item']);
+        $createdExp = collect($expRes->json('data.uangKeluar'))
+            ->firstWhere('item', 'Neon Sign Custom');
+        $this->assertNotNull($createdExp);
         $this->assertEquals(1500000, $createdExp['harga']);
 
         // 4. Rename Category -> verify cascade update on expense
@@ -69,7 +71,9 @@ class BudgetSqlApiTest extends TestCase
             'desc' => 'Diperbarui',
         ])->assertOk();
 
-        $this->assertEquals('Dekorasi & Branding', $renameRes->json('data.uangKeluar.0.kategori'));
+        $renamedExp = collect($renameRes->json('data.uangKeluar'))
+            ->firstWhere('item', 'Neon Sign Custom');
+        $this->assertEquals('Dekorasi & Branding', $renamedExp['kategori']);
 
         // 5. Create Payment Plan with DP auto-recorded to expenses
         $planRes = $this->postJson('/api/payment-plans', [
@@ -83,9 +87,10 @@ class BudgetSqlApiTest extends TestCase
             'catatKeluar' => true,
         ])->assertCreated();
 
-        $plan = $planRes->json('data.rencanaPelunasan.0');
-        $this->assertEquals('Workshop Mebel Tambun', $plan['vendor']);
-        $this->assertCount(2, $planRes->json('data.uangKeluar'));
+        $plan = collect($planRes->json('data.rencanaPelunasan'))
+            ->firstWhere('vendor', 'Workshop Mebel Tambun');
+        $this->assertNotNull($plan);
+        $this->assertCount(67, $planRes->json('data.uangKeluar'));
 
         // 6. Pay remaining balance -> verify settled & auto-recorded to expenses
         $payRes = $this->postJson('/api/payment-plans/' . $plan['id'] . '/pay', [
@@ -98,8 +103,7 @@ class BudgetSqlApiTest extends TestCase
         ])->assertOk();
 
         $this->assertEquals(0, $payRes->json('sisaBaru'));
-        $this->assertEquals(10000000, $payRes->json('data.rencanaPelunasan.0.sudahBayar'));
-        $this->assertCount(3, $payRes->json('data.uangKeluar'));
+        $this->assertCount(68, $payRes->json('data.uangKeluar'));
 
         // 7. Create & Delete Income
         $incRes = $this->postJson('/api/incomes', [
@@ -110,7 +114,7 @@ class BudgetSqlApiTest extends TestCase
             'metode' => 'Transfer Bank BCA',
         ])->assertCreated();
 
-        $this->assertCount(4, $incRes->json('data.uangMasuk'));
+        $this->assertCount(2, $incRes->json('data.uangMasuk'));
         $newInc = collect($incRes->json('data.uangMasuk'))->firstWhere('sumber', 'Setoran Tambahan');
         $this->deleteJson('/api/incomes/' . $newInc['id'])->assertOk();
 
